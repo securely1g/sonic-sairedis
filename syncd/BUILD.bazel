@@ -2,7 +2,7 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_distroless//distroless:defs.bzl", "flatten")
 load("@tar.bzl", "mutate", "tar")
-load("//bazel:common.bzl", "ASAN_CORE_COPTS", "CFLAGS_ASAN", "CODE_COVERAGE_LINKOPTS", "LDFLAGS_ASAN", "PRODUCTION_COPTS", "RPC_COPTS", "RPC_DEPS", "TEST_COPTS", "VPP_DEPS", "sairedis_shared_library", "working_directory_test")
+load("//bazel:common.bzl", "ASAN_CORE_COPTS", "CFLAGS_ASAN", "CODE_COVERAGE_LINKOPTS", "LDFLAGS_ASAN", "NOEXECSTACK_LINKOPTS", "PRODUCTION_COPTS", "RPC_COPTS", "RPC_DEPS", "TEST_COPTS", "VPP_DEPS", "sairedis_shared_library", "working_directory_test")
 load("//bazel:packaging.bzl", "multiarch_deploy_tar")
 
 package(default_visibility = ["//visibility:public"])
@@ -147,7 +147,7 @@ SYNCD_LINKOPTS = [
     "-rdynamic",
     "-ldl",
     "-pthread",
-] + CODE_COVERAGE_LINKOPTS + LDFLAGS_ASAN
+] + CODE_COVERAGE_LINKOPTS + LDFLAGS_ASAN + NOEXECSTACK_LINKOPTS
 
 cc_binary(
     name = "syncd",
@@ -177,7 +177,7 @@ cc_binary(
     name = "syncd_request_shutdown",
     srcs = ["syncd_request_shutdown.cpp"],
     copts = PRODUCTION_COPTS,
-    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS,
+    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS + NOEXECSTACK_LINKOPTS,
     deps = [
         ":libsyncd_request_shutdown",
         "//lib:sairedis.a",
@@ -232,7 +232,7 @@ cc_binary(
     name = "syncd_tests",
     srcs = ["tests.cpp"],
     copts = TEST_COPTS,
-    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS,
+    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS + NOEXECSTACK_LINKOPTS,
     tags = [
         "exclusive",
         "manual",

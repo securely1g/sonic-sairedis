@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "PRODUCTION_COPTS", "working_directory_test")
+load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "NOEXECSTACK_LINKOPTS", "PRODUCTION_COPTS", "working_directory_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -44,7 +44,7 @@ cc_binary(
     linkopts = [
         "-ldl",
         "-pthread",
-    ] + CODE_COVERAGE_LINKOPTS,
+    ] + CODE_COVERAGE_LINKOPTS + NOEXECSTACK_LINKOPTS,
     deps = [
         ":libsaiasiccmp",
         "//:native_zlib",

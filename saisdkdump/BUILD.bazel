@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "PRODUCTION_COPTS")
+load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "NOEXECSTACK_LINKOPTS", "PRODUCTION_COPTS")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -30,7 +30,7 @@ cc_binary(
     name = "saisdkdump",
     srcs = ["saisdkdump.cpp"],
     copts = PRODUCTION_COPTS,
-    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS,
+    linkopts = ["-pthread"] + CODE_COVERAGE_LINKOPTS + NOEXECSTACK_LINKOPTS,
     deps = [
         ":libsaisdkdump_profile",
         "//:sailib",

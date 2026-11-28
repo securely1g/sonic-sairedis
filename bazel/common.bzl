@@ -80,6 +80,9 @@ CODE_COVERAGE_LINKOPTS = select({
     "//conditions:default": [],
 })
 
+# Match the Debian package linker flag on Sairedis executables and shared libraries.
+NOEXECSTACK_LINKOPTS = ["-Wl,-z,noexecstack"]
+
 # debian/rules raises the toolchain's fortification level outside ASan builds.
 FORTIFY_COPTS = select({
     "//:asan_enabled": [],
@@ -192,7 +195,7 @@ def sairedis_shared_library(name, soname, consumer_name, deps, consumer_deps, li
     cc_binary(
         name = soname,
         deps = deps,
-        linkopts = ["-Wl,-soname," + soname] + CODE_COVERAGE_LINKOPTS + linkopts,
+        linkopts = ["-Wl,-soname," + soname] + CODE_COVERAGE_LINKOPTS + linkopts + NOEXECSTACK_LINKOPTS,
         linkshared = True,
         linkstatic = True,
     )
