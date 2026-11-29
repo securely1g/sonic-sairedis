@@ -80,9 +80,6 @@ CODE_COVERAGE_LINKOPTS = select({
     "//conditions:default": [],
 })
 
-# Match the Debian package linker flag on Sairedis executables and shared libraries.
-NOEXECSTACK_LINKOPTS = ["-Wl,-z,noexecstack"]
-
 # debian/rules raises the toolchain's fortification level outside ASan builds.
 FORTIFY_COPTS = select({
     "//:asan_enabled": [],
@@ -177,6 +174,14 @@ sairedis_config = rule(
     },
 )
 
+def sairedis_binary(name, linkopts = [], **kwargs):
+    """Link a shipped executable or shared library with Debian's non-executable stack flag."""
+    cc_binary(
+        name = name,
+        linkopts = linkopts + ["-Wl,-z,noexecstack"],
+        **kwargs
+    )
+
 def sairedis_shared_library(name, soname, consumer_name, deps, consumer_deps, linkopts = []):
     """Links a named DSO and exposes a CcInfo consumer that imports that DSO.
 
@@ -192,10 +197,10 @@ def sairedis_shared_library(name, soname, consumer_name, deps, consumer_deps, li
         consumer_deps: Header and runtime dependencies exposed to consumers.
         linkopts: Additional options for the shared-library link.
     """
-    cc_binary(
+    sairedis_binary(
         name = soname,
         deps = deps,
-        linkopts = ["-Wl,-soname," + soname] + CODE_COVERAGE_LINKOPTS + linkopts + NOEXECSTACK_LINKOPTS,
+        linkopts = ["-Wl,-soname," + soname] + CODE_COVERAGE_LINKOPTS + linkopts,
         linkshared = True,
         linkstatic = True,
     )
