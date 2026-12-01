@@ -1,6 +1,5 @@
-load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "PRODUCTION_COPTS")
+load("//bazel:common.bzl", "CODE_COVERAGE_LINKOPTS", "PRODUCTION_COPTS", "sairedis_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -27,7 +26,7 @@ cc_library(
     ],
 )
 
-cc_binary(
+sairedis_binary(
     name = "saidump",
     srcs = ["main.cpp"],
     copts = PRODUCTION_COPTS,

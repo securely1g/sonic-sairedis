@@ -135,7 +135,8 @@ The verifier checks:
 - Exact non-directory paths, types, symlink targets, and metadata explicitly
   declared by the component package rules.
 - ELF class, native machine, little-endian encoding, type, and SONAME for each
-  packaged binary.
+  packaged binary. Every runtime executable and shared library must also have a
+  single `PT_GNU_STACK` program header with the execute bit clear.
 - Matching runtime/debug build IDs, nonempty file-backed debug sections, and
   debuglink filenames and CRCs for all 14 pairs.
 - A GDB `info line sai_api_initialize` lookup using the paired libsairedis

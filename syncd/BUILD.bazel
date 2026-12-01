@@ -1,8 +1,7 @@
-load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_distroless//distroless:defs.bzl", "flatten")
 load("@tar.bzl", "mutate", "tar")
-load("//bazel:common.bzl", "ASAN_CORE_COPTS", "CFLAGS_ASAN", "CODE_COVERAGE_LINKOPTS", "LDFLAGS_ASAN", "PRODUCTION_COPTS", "RPC_COPTS", "RPC_DEPS", "TEST_COPTS", "VPP_DEPS", "sairedis_shared_library", "working_directory_test")
+load("//bazel:common.bzl", "ASAN_CORE_COPTS", "CFLAGS_ASAN", "CODE_COVERAGE_LINKOPTS", "LDFLAGS_ASAN", "PRODUCTION_COPTS", "RPC_COPTS", "RPC_DEPS", "TEST_COPTS", "VPP_DEPS", "sairedis_binary", "sairedis_shared_library", "working_directory_test")
 load("//bazel:packaging.bzl", "multiarch_deploy_tar")
 
 package(default_visibility = ["//visibility:public"])
@@ -149,7 +148,7 @@ SYNCD_LINKOPTS = [
     "-pthread",
 ] + CODE_COVERAGE_LINKOPTS + LDFLAGS_ASAN
 
-cc_binary(
+sairedis_binary(
     name = "syncd",
     srcs = SYNCD_SRCS,
     copts = SYNCD_COPTS,
@@ -173,7 +172,7 @@ cc_library(
     deps = [":headers"] + SYNC_RUNTIME_DEPS,
 )
 
-cc_binary(
+sairedis_binary(
     name = "syncd_request_shutdown",
     srcs = ["syncd_request_shutdown.cpp"],
     copts = PRODUCTION_COPTS,
@@ -228,7 +227,7 @@ sairedis_shared_library(
     deps = [":libmdio_ipc_client.la"],
 )
 
-cc_binary(
+sairedis_binary(
     name = "syncd_tests",
     srcs = ["tests.cpp"],
     copts = TEST_COPTS,
@@ -260,7 +259,7 @@ working_directory_test(
 )
 
 # This target is available only after the caller supplies the DASH SDK.
-cc_binary(
+sairedis_binary(
     name = "syncd_dash",
     srcs = SYNCD_SRCS,
     copts = SYNCD_COPTS,

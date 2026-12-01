@@ -1,13 +1,31 @@
-"""Exercise provenance checks when draft CI selects an immutable registry."""
+"""Exercise package ELF and registry provenance checks."""
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import verify_packages
+
+
+class RuntimeStackTest(unittest.TestCase):
+    def test_packaged_elf_requires_an_explicit_non_executable_stack(self):
+        """Accept a non-executable GNU stack and reject executable or missing stack declarations."""
+        with tempfile.TemporaryDirectory() as temporary:
+            elf = Path(temporary) / "payload"
+            for options, expected_flags, passed in [
+                (["-shared", "-Wl,-z,noexecstack"], [6], True),
+                (["-shared", "-Wl,-z,execstack"], [7], False),
+                (["-c"], [], False),
+            ]:
+                with self.subTest(options=options):
+                    subprocess.run(["cc", "-nostdlib", *options, "-x", "c", "/dev/null", "-o", str(elf)], check=True)
+                    flags = verify_packages.inspect_elf(elf)["gnu_stack_flags"]
+                    self.assertEqual(flags, expected_flags)
+                    self.assertEqual(verify_packages.Audit().check_runtime_stack(flags, "fixture", "payload"), passed)
 
 
 class RegistryProvenanceTest(unittest.TestCase):

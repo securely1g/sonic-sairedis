@@ -21,6 +21,8 @@ import zlib
 
 
 METADATA_FIELDS = ("mode", "uid", "gid")
+PT_GNU_STACK = 0x6474E551
+PF_X = 0x1
 SETTING_VALUES = {
     "//:sai_backend": "vs",
     "//:asic_platform": "generic",
@@ -120,6 +122,10 @@ class Audit:
 
     def failure(self, name, error, **details):
         self.check(name, False, error={"type": type(error).__name__, "message": str(error)}, **details)
+
+    def check_runtime_stack(self, flags, package, path):
+        return self.check("runtime_elf_non_executable_stack", len(flags) == 1 and not (flags[0] & PF_X),
+                          package=package, path=path, actual=flags, expected="one PT_GNU_STACK without PF_X")
 
     def observe_metadata(self, label, item, reference, classification, occurrence):
         actual = {field: item[field] for field in METADATA_FIELDS}
@@ -241,6 +247,10 @@ class Elf:
         expected_size = struct.calcsize(section_format)
         require(section_size >= expected_size and section_offset, "missing or invalid ELF section table")
         first = struct.unpack(section_format, self.read(section_offset, expected_size))
+        program_offset, program_size, program_count = header[4], header[8], header[9]
+        if program_count == 0xFFFF:
+            program_count = first[7]
+        self.gnu_stack_flags = self.read_gnu_stack_flags(program_offset, program_size, program_count)
         if section_count == 0:
             section_count = first[5]
         if names_index == 0xFFFF:
@@ -270,6 +280,17 @@ class Elf:
     def section_data(self, section):
         require(section["type"] != 8, "cannot read ELF NOBITS bytes")
         return self.read(section["offset"], section["size"])
+
+    def read_gnu_stack_flags(self, offset, entry_size, count):
+        layout = struct.Struct(self.endian + ("IIQQQQQQ" if self.bits == 64 else "IIIIIIII"))
+        require(not count or (offset and entry_size >= layout.size and offset + entry_size * count <= self.size),
+                "invalid ELF program header table")
+        flags = []
+        for index in range(count):
+            entry = layout.unpack(self.read(offset + index * entry_size, layout.size))
+            if entry[0] == PT_GNU_STACK:
+                flags.append(entry[1] if self.bits == 64 else entry[6])
+        return flags
 
     @staticmethod
     def string(data, offset):
@@ -332,6 +353,7 @@ class Elf:
     def summary(self):
         return {
             "class": self.bits, "machine": self.machine, "endianness": self.endianness, "type": self.elf_type,
+            "gnu_stack_flags": self.gnu_stack_flags,
             **self.dynamic(), "build_id": self.build_id(), "debuglink": self.debuglink(),
             "debug_sections": sorted(name for name in self.by_name if name.startswith((".debug_", ".zdebug_"))),
             "debug_section_details": {
@@ -718,6 +740,7 @@ def validate_archive_set(contract, architecture, loaded, audit):
                 audit.check("runtime_elf_" + field, info[field] == expected, package=key, path=entry["path"], actual=info[field], expected=expected)
             types = [3] if entry.get("soname") else [2, 3]
             audit.check("runtime_elf_type", info["type"] in types, package=key, path=entry["path"], actual=info["type"], expected=types)
+            audit.check_runtime_stack(info["gnu_stack_flags"], key, entry["path"])
             build_id = info["build_id"]
             valid_build_id = isinstance(build_id, str) and len(build_id) % 2 == 0 and re.fullmatch(r"[0-9a-f]{4,}", build_id) is not None
             audit.check("runtime_build_id", valid_build_id, package=key, path=entry["path"], actual=build_id)
